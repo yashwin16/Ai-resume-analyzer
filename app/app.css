@@ -37,11 +37,11 @@ h2 {
 label {
   @apply text-dark-200;
 }
-input {
+input:not(.MuiInputBase-input) {
   @apply w-full p-4 inset-shadow rounded-2xl focus:outline-none bg-white;
 }
 
-textarea {
+textarea:not(.MuiInputBase-input) {
   @apply w-full p-4 inset-shadow rounded-2xl focus:outline-none bg-white;
 }
 
@@ -72,7 +72,7 @@ form {
     @apply flex flex-row items-center gap-2 border border-gray-200 rounded-lg p-2 shadow-sm;
   }
   .auth-button {
-    @apply primary-gradient rounded-full py-4 px-8 cursor-pointer w-[600px] max-md:w-full text-3xl font-semibold text-white;
+    @apply primary-gradient rounded-full py-3.5 px-6 cursor-pointer w-full text-lg font-semibold text-white transition hover:opacity-95 active:scale-[0.99];
   }
   .main-section {
     @apply flex flex-col items-center gap-8 pt-12 max-sm:mx-2 mx-15 pb-5;

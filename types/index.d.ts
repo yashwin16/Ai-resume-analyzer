@@ -1,58 +1,69 @@
+interface User {
+  id: string;
+  name: string;
+  email: string;
+  createdAt?: string;
+}
+
 interface Job {
-title: string;
-description: string;
-location: string;
-requiredSkills: string[];
+  title: string;
+  description: string;
+  location: string;
+  requiredSkills: string[];
 }
 
 interface Resume {
-id: string;
-companyName?: string;
-jobTitle?: string;
-imagePath: string;
-resumePath: string;
-feedback: Feedback;
+  id: string;
+  userId?: string;
+  companyName?: string;
+  jobTitle?: string;
+  jobDescription?: string;
+  imagePath: string;
+  resumePath: string;
+  feedback: Feedback;
+  createdAt?: string;
+  updatedAt?: string;
 }
 
 interface Feedback {
-overallScore: number;
-ATS: {
+  overallScore: number;
+  ATS: {
     score: number;
     tips: {
-    type: "good" | "improve";
-    tip: string;
+      type: "good" | "improve";
+      tip: string;
     }[];
-};
-toneAndStyle: {
+  };
+  toneAndStyle: {
     score: number;
     tips: {
-    type: "good" | "improve";
-    tip: string;
-    explanation: string;
+      type: "good" | "improve";
+      tip: string;
+      explanation: string;
     }[];
-};
-content: {
+  };
+  content: {
     score: number;
     tips: {
-    type: "good" | "improve";
-    tip: string;
-    explanation: string;
+      type: "good" | "improve";
+      tip: string;
+      explanation: string;
     }[];
-};
-structure: {
+  };
+  structure: {
     score: number;
     tips: {
-    type: "good" | "improve";
-    tip: string;
-    explanation: string;
+      type: "good" | "improve";
+      tip: string;
+      explanation: string;
     }[];
-};
-skills: {
+  };
+  skills: {
     score: number;
     tips: {
-    type: "good" | "improve";
-    tip: string;
-    explanation: string;
+      type: "good" | "improve";
+      tip: string;
+      explanation: string;
     }[];
-};
+  };
 }

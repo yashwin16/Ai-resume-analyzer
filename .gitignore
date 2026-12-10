@@ -5,3 +5,10 @@
 # React Router
 /.react-router/
 /build/
+
+# NestJS Backend
+/backend/node_modules/
+/backend/dist/
+/backend/data/
+/backend/uploads/
+/backend/.env
