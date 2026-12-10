@@ -5,4 +5,5 @@ import { AnalyzerService } from './analyzer.service';
   providers: [AnalyzerService],
   exports: [AnalyzerService],
 })
+
 export class AnalyzerModule { }
