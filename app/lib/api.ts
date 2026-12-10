@@ -129,13 +129,12 @@ export const api = {
 
   async fetchFileBlob(filePath: string): Promise<Blob | null> {
     if (!filePath) return null;
+    const isExternal = filePath.startsWith("http");
     const token = getStoredToken();
-    const url = filePath.startsWith("http")
-      ? filePath
-      : `${API_BASE}${filePath}`;
+    const url = isExternal ? filePath : `${API_BASE}${filePath}`;
 
     const res = await fetch(url, {
-      headers: token ? { Authorization: `Bearer ${token}` } : {},
+      headers: !isExternal && token ? { Authorization: `Bearer ${token}` } : {},
     });
     if (!res.ok) return null;
     return res.blob();

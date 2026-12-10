@@ -8,6 +8,7 @@ import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { AnalyzerService, Feedback } from '../analyzer/analyzer.service';
 import { DatabaseService } from '../database/database.service';
+import { CloudinaryService } from '../storage/cloudinary.service';
 import { CreateResumeDto } from './dto/create-resume.dto';
 import { UpdateResumeDto } from './dto/update-resume.dto';
 
@@ -35,6 +36,7 @@ export class ResumesService {
   constructor(
     private readonly db: DatabaseService,
     private readonly analyzer: AnalyzerService,
+    private readonly cloudinary: CloudinaryService,
   ) {
     if (!fs.existsSync(this.uploadsRoot)) {
       fs.mkdirSync(this.uploadsRoot, { recursive: true });
@@ -52,25 +54,45 @@ export class ResumesService {
     }
 
     const id = crypto.randomUUID();
-    const userDir = path.join(this.uploadsRoot, userId);
-    if (!fs.existsSync(userDir)) {
-      fs.mkdirSync(userDir, { recursive: true });
-    }
-
-    const pdfFilename = `${id}.pdf`;
-    const pdfDiskPath = path.join(userDir, pdfFilename);
-    fs.writeFileSync(pdfDiskPath, resumeFile.buffer);
-
+    let resumeApiPath = '';
     let imageApiPath = '';
-    if (imageFile) {
-      const ext = path.extname(imageFile.originalname) || '.png';
-      const imageFilename = `${id}${ext}`;
-      const imageDiskPath = path.join(userDir, imageFilename);
-      fs.writeFileSync(imageDiskPath, imageFile.buffer);
-      imageApiPath = `/api/files/${userId}/${imageFilename}`;
+
+    if (this.cloudinary.isConfigured()) {
+      const folder = `resumind/${userId}`;
+      resumeApiPath = await this.cloudinary.uploadBuffer({
+        buffer: resumeFile.buffer,
+        folder,
+        publicId: `${id}.pdf`,
+        resourceType: 'raw',
+      });
+
+      if (imageFile) {
+        imageApiPath = await this.cloudinary.uploadBuffer({
+          buffer: imageFile.buffer,
+          folder,
+          publicId: id,
+          resourceType: 'image',
+          format: 'png',
+        });
+      }
+    } else {
+      const userDir = path.join(this.uploadsRoot, userId);
+      if (!fs.existsSync(userDir)) {
+        fs.mkdirSync(userDir, { recursive: true });
+      }
+
+      const pdfFilename = `${id}.pdf`;
+      fs.writeFileSync(path.join(userDir, pdfFilename), resumeFile.buffer);
+      resumeApiPath = `/api/files/${userId}/${pdfFilename}`;
+
+      if (imageFile) {
+        const ext = path.extname(imageFile.originalname) || '.png';
+        const imageFilename = `${id}${ext}`;
+        fs.writeFileSync(path.join(userDir, imageFilename), imageFile.buffer);
+        imageApiPath = `/api/files/${userId}/${imageFilename}`;
+      }
     }
 
-    const resumeApiPath = `/api/files/${userId}/${pdfFilename}`;
     const extractedText = await this.analyzer.extractPdfText(resumeFile.buffer);
     const companyName = (dto.companyName || '').trim();
     const jobTitle = (dto.jobTitle || '').trim();
@@ -196,7 +218,9 @@ export class ResumesService {
     }
 
     const companyName =
-      dto.companyName !== undefined ? dto.companyName.trim() : existing.companyName;
+      dto.companyName !== undefined
+        ? dto.companyName.trim()
+        : existing.companyName;
     const jobTitle =
       dto.jobTitle !== undefined ? dto.jobTitle.trim() : existing.jobTitle;
     const jobDescription =
@@ -206,8 +230,10 @@ export class ResumesService {
 
     let feedback = existing.feedback;
     if (dto.reanalyze) {
-      const pdfBuffer = this.readApiFileBuffer(existing.resumePath);
-      const imageBuffer = this.readApiFileBuffer(existing.imagePath);
+      const [pdfBuffer, imageBuffer] = await Promise.all([
+        this.readFileBuffer(existing.resumePath),
+        this.readFileBuffer(existing.imagePath),
+      ]);
       const resumeText =
         existing.extractedText ||
         (pdfBuffer ? await this.analyzer.extractPdfText(pdfBuffer) : '');
@@ -272,16 +298,33 @@ export class ResumesService {
       userId,
     ]);
 
-    this.deleteApiFile(existing.resumePath);
-    this.deleteApiFile(existing.imagePath);
+    await this.deleteStoredFile(existing.resumePath, 'raw');
+    await this.deleteStoredFile(existing.imagePath, 'image');
 
     return { deleted: true };
   }
 
   async wipeAll(userId: string): Promise<{ deletedCount: number }> {
+    const existingRows = await this.db.query<{
+      resumePath: string;
+      imagePath: string;
+    }>(
+      `SELECT resume_path AS "resumePath", image_path AS "imagePath"
+       FROM resumes
+       WHERE user_id = $1`,
+      [userId],
+    );
+
     const result = await this.db.query(
       'DELETE FROM resumes WHERE user_id = $1',
       [userId],
+    );
+
+    await Promise.all(
+      existingRows.rows.flatMap((row) => [
+        this.deleteStoredFile(row.resumePath, 'raw'),
+        this.deleteStoredFile(row.imagePath, 'image'),
+      ]),
     );
 
     const userDir = path.join(this.uploadsRoot, userId);
@@ -301,9 +344,19 @@ export class ResumesService {
     return filePath;
   }
 
-  private readApiFileBuffer(apiPath: string): Buffer | undefined {
-    if (!apiPath) return undefined;
-    const parts = apiPath.split('/').filter(Boolean);
+  private async readFileBuffer(filePath: string): Promise<Buffer | undefined> {
+    if (!filePath) return undefined;
+    if (filePath.startsWith('http://') || filePath.startsWith('https://')) {
+      try {
+        const res = await fetch(filePath);
+        if (!res.ok) return undefined;
+        return Buffer.from(await res.arrayBuffer());
+      } catch {
+        return undefined;
+      }
+    }
+
+    const parts = filePath.split('/').filter(Boolean);
     if (parts.length >= 4) {
       const userId = parts[parts.length - 2];
       const filename = path.basename(parts[parts.length - 1]);
@@ -315,9 +368,17 @@ export class ResumesService {
     return undefined;
   }
 
-  private deleteApiFile(apiPath: string) {
-    if (!apiPath) return;
-    const parts = apiPath.split('/').filter(Boolean);
+  private async deleteStoredFile(
+    filePath: string,
+    resourceType: 'image' | 'raw',
+  ) {
+    if (!filePath) return;
+    if (filePath.startsWith('http://') || filePath.startsWith('https://')) {
+      await this.cloudinary.deleteByUrl(filePath, resourceType);
+      return;
+    }
+
+    const parts = filePath.split('/').filter(Boolean);
     if (parts.length >= 4) {
       const userId = parts[parts.length - 2];
       const filename = path.basename(parts[parts.length - 1]);
