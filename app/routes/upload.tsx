@@ -210,13 +210,6 @@ const Upload = () => {
                     noValidate
                     className="flex flex-col gap-3.5 !items-stretch !mt-0"
                   >
-                    {errorText && (
-                      <div className="w-full rounded-xl bg-red-50 border border-red-200 px-4 py-2.5 text-left">
-                        <Typography variant="body2" color="error">
-                          {errorText}
-                        </Typography>
-                      </div>
-                    )}
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                       <TextField

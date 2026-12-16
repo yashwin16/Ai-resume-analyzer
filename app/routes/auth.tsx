@@ -72,7 +72,7 @@ const signupSchema = Yup.object({
 });
 
 const Auth = () => {
-  const { isAuthenticated, isLoading, error, login, signup, clearError } =
+  const { isAuthenticated, isLoading, login, signup, clearError } =
     useAuthStore();
   const location = useLocation();
   const navigate = useNavigate();
@@ -170,14 +170,6 @@ const Auth = () => {
               Sign Up
             </button>
           </div>
-
-          {error && (
-            <div className="rounded-xl bg-red-50 border border-red-200 px-4 py-2.5">
-              <Typography variant="body2" color="error">
-                {error}
-              </Typography>
-            </div>
-          )}
 
           <form
             onSubmit={formik.handleSubmit}
