@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
-import { Link, useNavigate } from "react-router";
+import { Link } from "react-router";
 import Navbar from "~/components/Navbar";
+import RequireAuth from "~/components/RequireAuth";
 import ResumeCard from "~/components/ResumeCard";
 import { api } from "~/lib/api";
 import { useAuthStore } from "~/lib/authStore";
@@ -14,16 +15,9 @@ export function meta({}: Route.MetaArgs) {
 }
 
 export default function Home() {
-  const { isAuthenticated, isLoading, initialized } = useAuthStore();
-  const navigate = useNavigate();
+  const { isAuthenticated } = useAuthStore();
   const [resumes, setResumes] = useState<Resume[]>([]);
   const [loadingResume, setLoadingResume] = useState(false);
-
-  useEffect(() => {
-    if (initialized && !isLoading && !isAuthenticated) {
-      navigate("/auth?next=/");
-    }
-  }, [initialized, isLoading, isAuthenticated, navigate]);
 
   useEffect(() => {
     if (!isAuthenticated) return;
@@ -42,7 +36,8 @@ export default function Home() {
   }, [isAuthenticated]);
 
   return (
-    <main className="bg-[url('/images/bg-main.svg')] bg-cover">
+    <RequireAuth>
+      <main className="bg-[url('/images/bg-main.svg')] bg-cover">
       <Navbar />
       <section className="main-section !pt-6">
         <div className="page-heading pt-2 pb-6 !gap-4">
@@ -78,6 +73,7 @@ export default function Home() {
           </div>
         )}
       </section>
-    </main>
+      </main>
+    </RequireAuth>
   );
 }

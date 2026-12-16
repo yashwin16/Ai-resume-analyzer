@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import ATS from "~/components/Ats";
 import Details from "~/components/Details";
+import RequireAuth from "~/components/RequireAuth";
 import Summary from "~/components/Summary";
 import { api } from "~/lib/api";
 import { useAuthStore } from "~/lib/authStore";
@@ -13,7 +14,7 @@ export const meta = () => [
 ];
 
 const Resume = () => {
-  const { isAuthenticated, isLoading, initialized } = useAuthStore();
+  const { isAuthenticated } = useAuthStore();
   const { id } = useParams();
   const navigate = useNavigate();
 
@@ -30,12 +31,6 @@ const Resume = () => {
   const [saving, setSaving] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [actionError, setActionError] = useState("");
-
-  useEffect(() => {
-    if (initialized && !isLoading && !isAuthenticated) {
-      navigate(`/auth?next=/resume/${id}`);
-    }
-  }, [initialized, isLoading, isAuthenticated, id, navigate]);
 
   useEffect(() => {
     if (!isAuthenticated || !id) return;
@@ -132,7 +127,8 @@ const Resume = () => {
   };
 
   return (
-    <main className="!pt-0">
+    <RequireAuth>
+      <main className="!pt-0">
       <nav className="resume-nav">
         <Link to="/" className="back-button">
           <img src="/icons/back.svg" alt="logo" className="w-2.5 h-2.5" />
@@ -272,7 +268,8 @@ const Resume = () => {
           )}
         </section>
       </div>
-    </main>
+      </main>
+    </RequireAuth>
   );
 };
 

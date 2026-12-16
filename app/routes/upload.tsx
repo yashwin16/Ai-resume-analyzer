@@ -1,12 +1,12 @@
 import { InputAdornment, TextField, Typography } from "@mui/material";
 import { useFormik } from "formik";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useNavigate } from "react-router";
 import * as Yup from "yup";
 import FileUploader from "~/components/FileUploader";
 import Navbar from "~/components/Navbar";
+import RequireAuth from "~/components/RequireAuth";
 import { api } from "~/lib/api";
-import { useAuthStore } from "~/lib/authStore";
 import { convertPdfToImage } from "~/lib/pdf2img";
 import { useSnackbarStore } from "~/lib/snackbarStore";
 
@@ -74,17 +74,10 @@ const fieldSx = {
 };
 
 const Upload = () => {
-  const { isAuthenticated, isLoading, initialized } = useAuthStore();
   const navigate = useNavigate();
   const [isProcessing, setIsProcessing] = useState(false);
   const [statusText, setStatusText] = useState("");
   const [errorText, setErrorText] = useState("");
-
-  useEffect(() => {
-    if (initialized && !isLoading && !isAuthenticated) {
-      navigate("/auth?next=/upload");
-    }
-  }, [initialized, isLoading, isAuthenticated, navigate]);
 
   const formik = useFormik<{
     companyName: string;
@@ -142,7 +135,8 @@ const Upload = () => {
   };
 
   return (
-    <main className="bg-[url('/images/bg-main.svg')] bg-cover min-h-screen flex flex-col">
+    <RequireAuth>
+      <main className="bg-[url('/images/bg-main.svg')] bg-cover min-h-screen flex flex-col">
       <Navbar />
 
       <section className="flex-1 flex items-start justify-center w-full max-w-6xl mx-auto px-4 sm:px-8 pt-6 pb-8">
@@ -343,7 +337,8 @@ const Upload = () => {
           </div>
         </div>
       </section>
-    </main>
+      </main>
+    </RequireAuth>
   );
 };
 

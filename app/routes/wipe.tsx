@@ -1,13 +1,13 @@
 import { useEffect, useState } from "react";
-import { Link, useNavigate } from "react-router";
+import { Link } from "react-router";
 import Navbar from "~/components/Navbar";
+import RequireAuth from "~/components/RequireAuth";
 import { api } from "~/lib/api";
 import { useAuthStore } from "~/lib/authStore";
 import { useSnackbarStore } from "~/lib/snackbarStore";
 
 const WipeApp = () => {
-  const { user, isAuthenticated, isLoading, initialized } = useAuthStore();
-  const navigate = useNavigate();
+  const { user, isAuthenticated } = useAuthStore();
   const [resumes, setResumes] = useState<Resume[]>([]);
   const [loadingList, setLoadingList] = useState(false);
   const [wiping, setWiping] = useState(false);
@@ -25,12 +25,6 @@ const WipeApp = () => {
       setLoadingList(false);
     }
   };
-
-  useEffect(() => {
-    if (initialized && !isLoading && !isAuthenticated) {
-      navigate("/auth?next=/wipe");
-    }
-  }, [initialized, isLoading, isAuthenticated, navigate]);
 
   useEffect(() => {
     if (isAuthenticated) {
@@ -55,12 +49,9 @@ const WipeApp = () => {
     }
   };
 
-  if (isLoading) {
-    return <div className="p-8">Loading...</div>;
-  }
-
   return (
-    <main className="bg-[url('/images/bg-main.svg')] bg-cover min-h-screen">
+    <RequireAuth>
+      <main className="bg-[url('/images/bg-main.svg')] bg-cover min-h-screen">
       <Navbar />
       <section className="main-section max-w-3xl mx-auto p-6">
         <div className="bg-white rounded-2xl shadow-sm border border-gray-200 p-8 flex flex-col gap-6">
@@ -130,7 +121,8 @@ const WipeApp = () => {
           </div>
         </div>
       </section>
-    </main>
+      </main>
+    </RequireAuth>
   );
 };
 
